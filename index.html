@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0a0a0b" />
+<meta name="description" content="An interactive periodic table with deep-dive content for all 118 elements." />
+<title>Elementum — Interactive Periodic Table</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root, [data-theme="dark"] {
+  --bg: #0a0a0b; --surface: #141416; --surface2: #1c1c1f;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+  --text: #f0ede8; --muted: #888580; --accent: #c8a96e; --accent2: #e8d5a8;
+  --shadow: 0 4px 16px rgba(0,0,0,0.6);
+  --mono: 'DM Mono', monospace; --serif: 'Cormorant Garamond', serif; --sans: 'Outfit', sans-serif;
+}
+[data-theme="light"] {
+  --bg: #faf8f3; --surface: #ffffff; --surface2: #f0ede5;
+  --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.16);
+  --text: #1f1c17; --muted: #6e6a62; --accent: #8a6a2c; --accent2: #6a4f1f;
+  --shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.7; transition: background 0.25s, color 0.25s; }
+
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(16px);
+  border-bottom: 0.5px solid var(--border);
+  padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; height: 52px;
+}
+.nav-logo { font-family: var(--serif); font-size: 18px; color: var(--accent); letter-spacing: 0.02em; cursor: pointer; }
+.nav-links { display: flex; gap: 1.2rem; align-items: center; }
+.nav-links a, .nav-links button { font-size: 13px; color: var(--muted); text-decoration: none; letter-spacing: 0.04em; text-transform: uppercase; transition: color 0.2s; background: transparent; border: none; cursor: pointer; font-family: inherit; padding: 0; }
+.nav-links a:hover, .nav-links button:hover { color: var(--text); }
+.theme-toggle { font-size: 16px !important; }
+
+.hero { padding: 4rem 2rem 2rem; max-width: 900px; margin: 0 auto; text-align: center; }
+.hero-eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+.hero h1 { font-family: var(--serif); font-size: clamp(2.8rem, 6vw, 5rem); font-weight: 400; line-height: 1.1; color: var(--text); margin-bottom: 1rem; }
+.hero h1 em { font-style: italic; color: var(--accent2); }
+.hero p { font-size: 16px; color: var(--muted); max-width: 520px; margin: 0 auto; }
+
+/* Element of the day banner */
+#eotd-banner {
+  max-width: 1200px; margin: 0 auto 1.5rem; padding: 0 1.5rem;
+}
+#eotd-card {
+  display: flex; align-items: center; gap: 18px;
+  background: var(--surface); border: 0.5px solid var(--border2); border-radius: 12px;
+  padding: 14px 18px; cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+}
+#eotd-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.eotd-symbol { font-size: 36px; font-weight: 600; line-height: 1; padding: 8px 14px; border-radius: 8px; flex-shrink: 0; min-width: 60px; text-align: center; }
+.eotd-info { flex: 1; min-width: 0; }
+.eotd-eyebrow { font-family: var(--mono); font-size: 10px; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase; }
+.eotd-name { font-family: var(--serif); font-size: 22px; font-weight: 400; }
+.eotd-cta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+.table-section { max-width: 1200px; margin: 0 auto; padding: 1rem 1.5rem 4rem; }
+
+.controls { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.controls input {
+  font-family: var(--sans); font-size: 13px; padding: 7px 12px;
+  background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 6px;
+  color: var(--text); flex: 1; min-width: 180px; outline: none; transition: border-color 0.2s;
+}
+.controls input:focus { border-color: var(--accent); }
+.controls input::placeholder { color: var(--muted); }
+.filter-btn {
+  font-family: var(--sans); font-size: 11px; padding: 5px 10px;
+  border: 0.5px solid var(--border2); border-radius: 20px; cursor: pointer;
+  background: transparent; color: var(--muted); transition: all 0.15s; white-space: nowrap;
+}
+.filter-btn:hover { background: var(--surface2); color: var(--text); }
+.filter-btn.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 500; }
+
+.controls-row2 { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: center; }
+.controls-row2 select {
+  font-family: var(--sans); font-size: 12px; padding: 6px 10px;
+  background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 6px;
+  color: var(--text); outline: none; cursor: pointer;
+}
+.controls-row2 select:focus { border-color: var(--accent); }
+.controls-label { font-family: var(--mono); font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-right: 4px; }
+
+/* Period & group labels */
+#pt-wrap { position: relative; }
+.axis-labels-cols { display: grid; grid-template-columns: repeat(18, 1fr); gap: 2.5px; margin-bottom: 4px; padding-left: 24px; }
+.axis-col { font-family: var(--mono); font-size: 9px; color: var(--muted); text-align: center; cursor: pointer; padding: 2px 0; border-radius: 3px; transition: color 0.15s, background 0.15s; user-select: none; }
+.axis-col:hover { color: var(--accent); background: var(--surface2); }
+.axis-col.highlighted { color: var(--accent); background: var(--surface2); }
+
+#pt-grid-wrap { display: flex; gap: 4px; align-items: stretch; }
+.axis-labels-rows { display: flex; flex-direction: column; gap: 2.5px; flex-shrink: 0; width: 20px; padding-top: 0; }
+.axis-row { font-family: var(--mono); font-size: 9px; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 3px; transition: color 0.15s, background 0.15s; user-select: none; aspect-ratio: 1; min-width: 18px; }
+.axis-row:hover { color: var(--accent); background: var(--surface2); }
+.axis-row.highlighted { color: var(--accent); background: var(--surface2); }
+
+#pt-grid { flex: 1; display: grid; grid-template-columns: repeat(18, 1fr); gap: 2.5px; }
+.cell {
+  aspect-ratio: 1; border-radius: 4px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  padding: 3px 2px;
+  transition: transform 0.12s, opacity 0.2s, box-shadow 0.15s, background 0.25s;
+  border: 0.5px solid transparent; position: relative;
+}
+.cell:hover { transform: scale(1.22); z-index: 10; border-color: rgba(255,255,255,0.3); box-shadow: var(--shadow); }
+.cell.active-el { transform: scale(1.12); z-index: 9; border-color: var(--accent) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.cell.compare-slot { transform: scale(1.12); z-index: 9; border-color: #5DCAA5 !important; box-shadow: 0 0 0 2px rgba(93,202,165,0.4); }
+.cell.dimmed { opacity: 0.1; }
+.cell.row-highlight, .cell.col-highlight { box-shadow: 0 0 0 1px var(--accent); }
+.cell .num { font-size: 8px; opacity: 0.75; line-height: 1; font-family: var(--mono); }
+.cell .sym { font-size: 15px; font-weight: 700; line-height: 1.15; }
+.cell .name { font-size: 7px; opacity: 0.75; line-height: 1; white-space: nowrap; overflow: hidden; max-width: 100%; text-align: center; }
+.cell .heat-val { font-size: 6.5px; opacity: 0.85; line-height: 1; font-family: var(--mono); margin-top: 1px; }
+
+/* Animated reveal */
+.cell.reveal { animation: cellReveal 0.5s ease both; }
+@keyframes cellReveal {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.gap { background: transparent !important; cursor: default; }
+.gap:hover { transform: none !important; border-color: transparent !important; box-shadow: none !important; }
+.gap-label { font-family: var(--mono); font-size: 7px; color: var(--muted); text-align: center; line-height: 1.2; }
+
+#panel {
+  background: var(--surface); border: 0.5px solid var(--border2); border-radius: 12px;
+  padding: 20px 22px; min-height: 80px; margin-bottom: 10px; margin-top: 14px;
+}
+.el-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.el-symbol-big { font-size: 48px; font-weight: 600; line-height: 1; width: 70px; text-align: center; flex-shrink: 0; border-radius: 8px; padding: 6px 4px; }
+.el-info { flex: 1; min-width: 0; }
+.el-info h2 { font-family: var(--serif); font-size: 22px; font-weight: 400; }
+.el-cat { font-size: 11px; display: inline-block; padding: 2px 10px; border-radius: 20px; margin-top: 4px; font-family: var(--mono); }
+.el-meta { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.el-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stat-card { background: var(--surface2); border-radius: 8px; padding: 10px 12px; border: 0.5px solid var(--border); }
+.stat-card .s-label { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+.stat-card .s-val { font-size: 15px; font-weight: 500; margin-top: 3px; font-family: var(--mono); }
+.el-config { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.el-config span { font-family: var(--mono); color: var(--text); }
+
+.panel-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.deep-dive-btn, .compare-add-btn, .share-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; padding: 8px 18px; border: 0.5px solid var(--accent); border-radius: 8px;
+  color: var(--accent); background: transparent; cursor: pointer; font-family: var(--sans);
+  transition: all 0.15s; letter-spacing: 0.02em;
+}
+.deep-dive-btn:hover:not(:disabled), .compare-add-btn:hover, .share-btn:hover { background: var(--accent); color: var(--bg); }
+
+#deep-dive {
+  background: var(--surface); border: 0.5px solid var(--border2); border-radius: 12px;
+  max-height: 0; overflow: hidden; opacity: 0; transition: opacity 0.3s ease;
+}
+#deep-dive.open { max-height: none; opacity: 1; margin-bottom: 20px; overflow: visible; }
+#deep-dive-inner { padding: 30px 34px; }
+
+.dd-header { margin-bottom: 20px; border-bottom: 0.5px solid var(--border2); padding-bottom: 18px; }
+.dd-title { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; flex-wrap: wrap; }
+.dd-sym { font-family: var(--serif); font-size: 3.2rem; font-weight: 400; line-height: 1; }
+.dd-name { font-family: var(--serif); font-size: 1.9rem; font-weight: 400; }
+.dd-sub { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+#dd-content { font-size: 15px; line-height: 1.85; color: color-mix(in srgb, var(--text) 88%, transparent); }
+#dd-content h3 { font-family: var(--serif); font-size: 1.35rem; font-weight: 400; color: var(--accent2); margin: 2rem 0 0.7rem; }
+#dd-content h3:first-child { margin-top: 0; }
+#dd-content p { margin-bottom: 1.1rem; }
+#dd-content strong { color: var(--accent2); font-weight: 500; }
+#dd-content ul { padding-left: 0; list-style: none; margin-bottom: 1.2rem; }
+#dd-content ul li { padding: 0.3rem 0 0.3rem 1.3rem; position: relative; }
+#dd-content ul li::before { content: '—'; position: absolute; left: 0; color: var(--accent); }
+
+.stream-cursor::after { content: '▍'; animation: blink 0.7s step-end infinite; color: var(--accent); margin-left: 1px; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* Electron shell diagram */
+.shell-diagram { background: var(--surface2); border-radius: 10px; padding: 20px; margin: 1rem 0 1.5rem; display: flex; gap: 18px; align-items: center; }
+.shell-svg { flex-shrink: 0; }
+.shell-info { font-size: 13px; color: var(--muted); }
+.shell-info strong { color: var(--accent2); display: block; font-size: 14px; margin-bottom: 4px; }
+
+/* Isotopes table */
+.isotopes-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0 1.2rem; font-size: 13px; }
+.isotopes-table th { text-align: left; padding: 8px 10px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 0.5px solid var(--border2); }
+.isotopes-table td { padding: 7px 10px; border-bottom: 0.5px solid var(--border); font-family: var(--mono); font-size: 12px; }
+.isotopes-table td:first-child { font-weight: 600; color: var(--accent2); }
+.isotopes-table tr:last-child td { border-bottom: none; }
+
+/* Related elements */
+.related-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 0.5rem 0 1.5rem; }
+.related-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 8px; cursor: pointer;
+  border: 0.5px solid var(--border2); transition: transform 0.12s, border-color 0.15s;
+  font-size: 12px;
+}
+.related-chip:hover { transform: translateY(-1px); border-color: var(--accent); }
+.related-chip .rc-sym { font-weight: 700; }
+.related-chip .rc-name { color: var(--muted); }
+
+/* Compare view */
+#compare-bar {
+  position: sticky; bottom: 0; background: color-mix(in srgb, var(--surface) 95%, transparent); backdrop-filter: blur(12px);
+  border-top: 0.5px solid var(--border2);
+  padding: 12px 18px; display: none; align-items: center; gap: 12px; z-index: 50; flex-wrap: wrap;
+}
+#compare-bar.active { display: flex; }
+.compare-slot-card { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface2); border-radius: 8px; min-width: 130px; }
+.compare-slot-empty { color: var(--muted); font-size: 12px; font-family: var(--mono); padding: 6px 12px; border: 0.5px dashed var(--border2); border-radius: 8px; min-width: 130px; text-align: center; }
+.compare-slot-sym { font-size: 18px; font-weight: 700; padding: 4px 10px; border-radius: 5px; line-height: 1; }
+.compare-slot-info { font-size: 12px; }
+.compare-slot-info .csi-name { font-weight: 500; }
+.compare-slot-info .csi-meta { color: var(--muted); font-size: 10px; font-family: var(--mono); }
+.compare-slot-clear { cursor: pointer; color: var(--muted); border: none; background: transparent; font-size: 16px; padding: 0 4px; line-height: 1; }
+.compare-slot-clear:hover { color: var(--text); }
+.compare-go { margin-left: auto; padding: 8px 16px; background: var(--accent); color: var(--bg); border: none; border-radius: 8px; cursor: pointer; font-family: var(--sans); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; }
+.compare-go:disabled { opacity: 0.4; cursor: not-allowed; }
+
+#compare-modal, #quiz-modal, #timeline-modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
+  z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px;
+}
+#compare-modal.open, #quiz-modal.open, #timeline-modal.open { display: flex; }
+.modal-card {
+  background: var(--surface); border: 0.5px solid var(--border2); border-radius: 14px;
+  max-width: 900px; width: 100%; max-height: 90vh; overflow: auto; padding: 28px 30px; position: relative;
+}
+.modal-close { position: absolute; top: 14px; right: 16px; background: transparent; border: none; color: var(--muted); cursor: pointer; font-size: 22px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
+.modal-close:hover { color: var(--text); background: var(--surface2); }
+.modal-title { font-family: var(--serif); font-size: 1.8rem; font-weight: 400; margin-bottom: 18px; }
+
+/* Compare modal content */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.compare-col { background: var(--surface2); border-radius: 10px; padding: 18px; }
+.compare-row-stat { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 8px 0; border-bottom: 0.5px solid var(--border); align-items: center; }
+.compare-row-stat:last-child { border-bottom: none; }
+.compare-stat-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.08em; padding: 8px 0; }
+.compare-stats-table { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 16px; margin-top: 16px; }
+.compare-stats-table > div { padding: 10px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
+.compare-stats-table > div:nth-child(3n+1) { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.08em; }
+.compare-stats-table > div:nth-child(3n+2), .compare-stats-table > div:nth-child(3n) { font-family: var(--mono); }
+
+/* Quiz */
+.quiz-card { text-align: center; padding: 30px 20px 20px; }
+.quiz-symbol { font-size: 96px; font-weight: 600; padding: 12px 30px; border-radius: 14px; display: inline-block; margin-bottom: 24px; line-height: 1; }
+.quiz-prompt { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quiz-option { padding: 14px; background: var(--surface2); border: 0.5px solid var(--border2); border-radius: 8px; cursor: pointer; font-family: var(--sans); font-size: 15px; color: var(--text); transition: all 0.15s; }
+.quiz-option:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+.quiz-option.correct { background: rgba(93,202,165,0.18); border-color: #5DCAA5; color: #5DCAA5; }
+.quiz-option.wrong { background: rgba(226,75,74,0.18); border-color: #E24B4A; color: #E24B4A; }
+.quiz-option:disabled { cursor: default; }
+.quiz-stats { display: flex; gap: 18px; justify-content: center; padding-top: 18px; border-top: 0.5px solid var(--border); margin-top: 18px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.quiz-stats span strong { color: var(--accent2); }
+.quiz-next { margin-top: 18px; padding: 8px 24px; background: var(--accent); color: var(--bg); border: none; border-radius: 8px; cursor: pointer; font-family: var(--sans); font-size: 13px; font-weight: 500; }
+
+/* Timeline */
+#timeline-scroll { display: flex; gap: 12px; overflow-x: auto; padding: 18px 4px 28px; }
+.tl-item { flex-shrink: 0; min-width: 130px; max-width: 150px; padding: 14px 12px; border-radius: 10px; cursor: pointer; transition: transform 0.15s; border: 0.5px solid var(--border2); }
+.tl-item:hover { transform: translateY(-2px); border-color: var(--accent); }
+.tl-year { font-family: var(--mono); font-size: 10px; color: var(--accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+.tl-sym { font-size: 26px; font-weight: 600; line-height: 1; margin-bottom: 4px; padding: 4px 8px; border-radius: 5px; display: inline-block; }
+.tl-name { font-size: 13px; font-weight: 500; }
+.tl-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+#legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; margin-top: 8px; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted); font-family: var(--mono); }
+.leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+footer { border-top: 0.5px solid var(--border); text-align: center; padding: 2rem; font-size: 12px; color: var(--muted); font-family: var(--mono); letter-spacing: 0.04em; margin-top: 2rem; }
+.kb-hint { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 6px; opacity: 0.7; }
+.kb-hint kbd { background: var(--surface2); padding: 1px 5px; border-radius: 3px; border: 0.5px solid var(--border2); font-size: 9px; }
+
+@media (max-width: 680px) {
+  .el-stats { grid-template-columns: repeat(2,1fr); }
+  nav .nav-links { gap: 0.7rem; }
+  nav .nav-links a, nav .nav-links button { font-size: 11px; }
+  #deep-dive-inner { padding: 20px 16px; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .controls-row2 { gap: 6px; }
+  .controls-row2 .controls-label { display: none; }
+  .axis-labels-rows { display: none; }
+  #pt-grid-wrap { gap: 0; }
+  .axis-labels-cols { padding-left: 0; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo" onclick="location.hash=''">Elementum</div>
+  <div class="nav-links">
+    <a href="#table">Table</a>
+    <button onclick="openQuiz()">Quiz</button>
+    <button onclick="openTimeline()">Timeline</button>
+    <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">☾</button>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-eyebrow">118 Elements · Interactive Reference</div>
+  <h1>The <em>Periodic</em> Table</h1>
+  <p>Click any element for properties. Hit <em>Deep Dive</em> for a detailed article on its history, chemistry, uses, and fascinating facts.</p>
+  <div class="kb-hint">Use <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> arrows to navigate · <kbd>Enter</kbd> for deep dive · <kbd>Esc</kbd> to close</div>
+</section>
+
+<div id="eotd-banner"></div>
+
+<section class="table-section" id="table">
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search element, symbol, or number…" oninput="onSearchInput()" />
+    <button class="filter-btn active" onclick="filterCat(this,'all')">All</button>
+    <button class="filter-btn" onclick="filterCat(this,'alkali')">Alkali</button>
+    <button class="filter-btn" onclick="filterCat(this,'alkaline')">Alkaline earth</button>
+    <button class="filter-btn" onclick="filterCat(this,'transition')">Transition</button>
+    <button class="filter-btn" onclick="filterCat(this,'post-transition')">Post-trans</button>
+    <button class="filter-btn" onclick="filterCat(this,'metalloid')">Metalloids</button>
+    <button class="filter-btn" onclick="filterCat(this,'nonmetal')">Nonmetals</button>
+    <button class="filter-btn" onclick="filterCat(this,'halogen')">Halogens</button>
+    <button class="filter-btn" onclick="filterCat(this,'noble')">Noble gases</button>
+    <button class="filter-btn" onclick="filterCat(this,'lanthanide')">Lanthanides</button>
+    <button class="filter-btn" onclick="filterCat(this,'actinide')">Actinides</button>
+  </div>
+
+  <div class="controls-row2">
+    <span class="controls-label">Color by</span>
+    <select id="color-mode" onchange="setColorMode(this.value)">
+      <option value="category">Category</option>
+      <option value="state">State at room temp</option>
+      <option value="discovery">Discovery era</option>
+      <option value="electronegativity">Electronegativity</option>
+      <option value="radius">Atomic radius</option>
+      <option value="ionization">Ionization energy</option>
+      <option value="density">Density</option>
+    </select>
+    <span class="controls-label">Property</span>
+    <button class="filter-btn" onclick="togglePropFilter(this,'solid')">Solid</button>
+    <button class="filter-btn" onclick="togglePropFilter(this,'liquid')">Liquid</button>
+    <button class="filter-btn" onclick="togglePropFilter(this,'gas')">Gas</button>
+    <button class="filter-btn" onclick="togglePropFilter(this,'radioactive')">Radioactive</button>
+    <button class="filter-btn" onclick="togglePropFilter(this,'ferro')">Magnetic</button>
+    <button class="filter-btn" onclick="toggleCompareMode(this)" id="compare-btn">⊕ Compare</button>
+  </div>
+
+  <div id="pt-wrap">
+    <div id="pt-grid-wrap">
+      <div class="axis-labels-rows" id="axis-rows"></div>
+      <div style="flex:1;">
+        <div class="axis-labels-cols" id="axis-cols"></div>
+        <div id="pt-grid"></div>
+      </div>
+    </div>
+  </div>
+  <div id="legend"></div>
+
+  <div id="panel">
+    <p style="color:var(--muted);font-size:14px;padding:4px 0;">Click any element to explore it · Or pick the element of the day above</p>
+  </div>
+
+  <div id="deep-dive">
+    <div id="deep-dive-inner">
+      <div class="dd-header">
+        <div class="dd-title">
+          <span class="dd-sym" id="dd-sym"></span>
+          <span class="dd-name" id="dd-name"></span>
+        </div>
+        <div class="dd-sub" id="dd-sub"></div>
+      </div>
+      <div id="dd-content"></div>
+    </div>
+  </div>
+</section>
+
+<div id="compare-bar">
+  <div id="compare-slot-1" class="compare-slot-empty">Slot 1: pick an element</div>
+  <div id="compare-slot-2" class="compare-slot-empty">Slot 2: pick another</div>
+  <button class="compare-go" id="compare-go-btn" onclick="openCompare()" disabled>Compare →</button>
+  <button class="compare-slot-clear" onclick="exitCompareMode()" title="Exit compare mode" style="margin-left:8px;font-size:12px;font-family:var(--mono)">EXIT</button>
+</div>
+
+<div id="compare-modal">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeCompare()">×</button>
+    <div class="modal-title">Comparison</div>
+    <div id="compare-content"></div>
+  </div>
+</div>
+
+<div id="quiz-modal">
+  <div class="modal-card" style="max-width:520px;">
+    <button class="modal-close" onclick="closeQuiz()">×</button>
+    <div class="modal-title">Element Quiz</div>
+    <div id="quiz-body"></div>
+  </div>
+</div>
+
+<div id="timeline-modal">
+  <div class="modal-card" style="max-width:1100px;">
+    <button class="modal-close" onclick="closeTimeline()">×</button>
+    <div class="modal-title">Timeline of Discovery</div>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:6px;">From antiquity to 2016 — every element in the order it was discovered. Click to jump to its detail.</p>
+    <div id="timeline-scroll"></div>
+  </div>
+</div>
+
+<footer>Elementum · An interactive periodic table · All 118 elements</footer>
+
+<script src="deep-dives.js"></script>
+<script src="element-data.js"></script>
+<script>
+// =====================================================
+// Elementum — Interactive Periodic Table
+// =====================================================
+
+const CATS = {
+  alkali:           { label:'Alkali metals',          bg:'#6B2D0F', text:'#F5C4B3' },
+  alkaline:         { label:'Alkaline earth metals',  bg:'#5C3A05', text:'#FAC775' },
+  transition:       { label:'Transition metals',      bg:'#0D3358', text:'#85B7EB' },
+  'post-transition':{ label:'Post-transition metals', bg:'#063325', text:'#5DCAA5' },
+  metalloid:        { label:'Metalloids',             bg:'#2A3D0F', text:'#97C459' },
+  nonmetal:         { label:'Reactive nonmetals',     bg:'#5C1A33', text:'#F4C0D1' },
+  halogen:          { label:'Halogens',               bg:'#2A1F6B', text:'#AFA9EC' },
+  noble:            { label:'Noble gases',            bg:'#2C2C2A', text:'#D3D1C7' },
+  lanthanide:       { label:'Lanthanides',            bg:'#5C2A05', text:'#EF9F27' },
+  actinide:         { label:'Actinides',              bg:'#3D0808', text:'#E24B4A' },
+  unknown:          { label:'Unknown properties',     bg:'#1c1c1c', text:'#888780' },
+};
+
+const STATE_COLORS = {
+  solid:  { bg:'#2A3D0F', text:'#97C459' },
+  liquid: { bg:'#0D3358', text:'#85B7EB' },
+  gas:    { bg:'#5C1A33', text:'#F4C0D1' },
+};
+
+// EL data goes here ====================================
+const EL = [
+  {n:1,sym:'H',name:'Hydrogen',cat:'nonmetal',mass:'1.008',period:1,group:1,melt:'-259.16',boil:'-252.88',density:'0.0899',config:'1s¹',disc:'1766',state:'gas'},
+  {n:2,sym:'He',name:'Helium',cat:'noble',mass:'4.003',period:1,group:18,melt:'—',boil:'-268.93',density:'0.1786',config:'1s²',disc:'1868',state:'gas'},
+  {n:3,sym:'Li',name:'Lithium',cat:'alkali',mass:'6.94',period:2,group:1,melt:'180.5',boil:'1342',density:'0.534',config:'[He]2s¹',disc:'1817',state:'solid'},
+  {n:4,sym:'Be',name:'Beryllium',cat:'alkaline',mass:'9.012',period:2,group:2,melt:'1287',boil:'2470',density:'1.85',config:'[He]2s²',disc:'1797',state:'solid'},
+  {n:5,sym:'B',name:'Boron',cat:'metalloid',mass:'10.81',period:2,group:13,melt:'2075',boil:'4000',density:'2.34',config:'[He]2s²2p¹',disc:'1808',state:'solid'},
+  {n:6,sym:'C',name:'Carbon',cat:'nonmetal',mass:'12.011',period:2,group:14,melt:'3550',boil:'4027',density:'2.267',config:'[He]2s²2p²',disc:'ancient',state:'solid'},
+  {n:7,sym:'N',name:'Nitrogen',cat:'nonmetal',mass:'14.007',period:2,group:15,melt:'-210',boil:'-195.8',density:'1.251',config:'[He]2s²2p³',disc:'1772',state:'gas'},
+  {n:8,sym:'O',name:'Oxygen',cat:'nonmetal',mass:'15.999',period:2,group:16,melt:'-218.8',boil:'-183',density:'1.429',config:'[He]2s²2p⁴',disc:'1774',state:'gas'},
+  {n:9,sym:'F',name:'Fluorine',cat:'halogen',mass:'18.998',period:2,group:17,melt:'-219.6',boil:'-188.1',density:'1.696',config:'[He]2s²2p⁵',disc:'1886',state:'gas'},
+  {n:10,sym:'Ne',name:'Neon',cat:'noble',mass:'20.180',period:2,group:18,melt:'-248.6',boil:'-246',density:'0.9',config:'[He]2s²2p⁶',disc:'1898',state:'gas'},
+  {n:11,sym:'Na',name:'Sodium',cat:'alkali',mass:'22.990',period:3,group:1,melt:'97.72',boil:'883',density:'0.968',config:'[Ne]3s¹',disc:'1807',state:'solid'},
+  {n:12,sym:'Mg',name:'Magnesium',cat:'alkaline',mass:'24.305',period:3,group:2,melt:'650',boil:'1090',density:'1.738',config:'[Ne]3s²',disc:'1755',state:'solid'},
+  {n:13,sym:'Al',name:'Aluminium',cat:'post-transition',mass:'26.982',period:3,group:13,melt:'660.3',boil:'2519',density:'2.7',config:'[Ne]3s²3p¹',disc:'1825',state:'solid'},
+  {n:14,sym:'Si',name:'Silicon',cat:'metalloid',mass:'28.085',period:3,group:14,melt:'1414',boil:'3265',density:'2.329',config:'[Ne]3s²3p²',disc:'1824',state:'solid'},
+  {n:15,sym:'P',name:'Phosphorus',cat:'nonmetal',mass:'30.974',period:3,group:15,melt:'44.15',boil:'280.5',density:'1.823',config:'[Ne]3s²3p³',disc:'1669',state:'solid'},
+  {n:16,sym:'S',name:'Sulfur',cat:'nonmetal',mass:'32.06',period:3,group:16,melt:'115.2',boil:'444.6',density:'2.067',config:'[Ne]3s²3p⁴',disc:'ancient',state:'solid'},
+  {n:17,sym:'Cl',name:'Chlorine',cat:'halogen',mass:'35.45',period:3,group:17,melt:'-101.5',boil:'-34.05',density:'3.214',config:'[Ne]3s²3p⁵',disc:'1774',state:'gas'},
+  {n:18,sym:'Ar',name:'Argon',cat:'noble',mass:'39.948',period:3,group:18,melt:'-189.3',boil:'-185.9',density:'1.784',config:'[Ne]3s²3p⁶',disc:'1894',state:'gas'},
+  {n:19,sym:'K',name:'Potassium',cat:'alkali',mass:'39.098',period:4,group:1,melt:'63.5',boil:'759',density:'0.89',config:'[Ar]4s¹',disc:'1807',state:'solid'},
+  {n:20,sym:'Ca',name:'Calcium',cat:'alkaline',mass:'40.078',period:4,group:2,melt:'842',boil:'1484',density:'1.55',config:'[Ar]4s²',disc:'1808',state:'solid'},
+  {n:21,sym:'Sc',name:'Scandium',cat:'transition',mass:'44.956',period:4,group:3,melt:'1541',boil:'2836',density:'2.985',config:'[Ar]3d¹4s²',disc:'1879',state:'solid'},
+  {n:22,sym:'Ti',name:'Titanium',cat:'transition',mass:'47.867',period:4,group:4,melt:'1668',boil:'3287',density:'4.506',config:'[Ar]3d²4s²',disc:'1791',state:'solid'},
+  {n:23,sym:'V',name:'Vanadium',cat:'transition',mass:'50.942',period:4,group:5,melt:'1910',boil:'3407',density:'6.0',config:'[Ar]3d³4s²',disc:'1801',state:'solid'},
+  {n:24,sym:'Cr',name:'Chromium',cat:'transition',mass:'51.996',period:4,group:6,melt:'1907',boil:'2671',density:'7.15',config:'[Ar]3d⁵4s¹',disc:'1798',state:'solid'},
+  {n:25,sym:'Mn',name:'Manganese',cat:'transition',mass:'54.938',period:4,group:7,melt:'1246',boil:'2061',density:'7.3',config:'[Ar]3d⁵4s²',disc:'1774',state:'solid'},
+  {n:26,sym:'Fe',name:'Iron',cat:'transition',mass:'55.845',period:4,group:8,melt:'1538',boil:'2862',density:'7.87',config:'[Ar]3d⁶4s²',disc:'ancient',state:'solid'},
+  {n:27,sym:'Co',name:'Cobalt',cat:'transition',mass:'58.933',period:4,group:9,melt:'1495',boil:'2927',density:'8.9',config:'[Ar]3d⁷4s²',disc:'1735',state:'solid'},
+  {n:28,sym:'Ni',name:'Nickel',cat:'transition',mass:'58.693',period:4,group:10,melt:'1455',boil:'2913',density:'8.908',config:'[Ar]3d⁸4s²',disc:'1751',state:'solid'},
+  {n:29,sym:'Cu',name:'Copper',cat:'transition',mass:'63.546',period:4,group:11,melt:'1085',boil:'2562',density:'8.96',config:'[Ar]3d¹⁰4s¹',disc:'ancient',state:'solid'},
+  {n:30,sym:'Zn',name:'Zinc',cat:'transition',mass:'65.38',period:4,group:12,melt:'419.5',boil:'907',density:'7.133',config:'[Ar]3d¹⁰4s²',disc:'ancient',state:'solid'},
+  {n:31,sym:'Ga',name:'Gallium',cat:'post-transition',mass:'69.723',period:4,group:13,melt:'29.76',boil:'2204',density:'5.91',config:'[Ar]3d¹⁰4s²4p¹',disc:'1875',state:'solid'},
+  {n:32,sym:'Ge',name:'Germanium',cat:'metalloid',mass:'72.630',period:4,group:14,melt:'938.3',boil:'2833',density:'5.323',config:'[Ar]3d¹⁰4s²4p²',disc:'1886',state:'solid'},
+  {n:33,sym:'As',name:'Arsenic',cat:'metalloid',mass:'74.922',period:4,group:15,melt:'817',boil:'614',density:'5.727',config:'[Ar]3d¹⁰4s²4p³',disc:'ancient',state:'solid'},
+  {n:34,sym:'Se',name:'Selenium',cat:'nonmetal',mass:'78.971',period:4,group:16,melt:'220.8',boil:'685',density:'4.809',config:'[Ar]3d¹⁰4s²4p⁴',disc:'1817',state:'solid'},
+  {n:35,sym:'Br',name:'Bromine',cat:'halogen',mass:'79.904',period:4,group:17,melt:'-7.2',boil:'58.8',density:'3.12',config:'[Ar]3d¹⁰4s²4p⁵',disc:'1826',state:'liquid'},
+  {n:36,sym:'Kr',name:'Krypton',cat:'noble',mass:'83.798',period:4,group:18,melt:'-157.4',boil:'-153.4',density:'3.749',config:'[Ar]3d¹⁰4s²4p⁶',disc:'1898',state:'gas'},
+  {n:37,sym:'Rb',name:'Rubidium',cat:'alkali',mass:'85.468',period:5,group:1,melt:'39.31',boil:'688',density:'1.532',config:'[Kr]5s¹',disc:'1861',state:'solid'},
+  {n:38,sym:'Sr',name:'Strontium',cat:'alkaline',mass:'87.62',period:5,group:2,melt:'777',boil:'1382',density:'2.64',config:'[Kr]5s²',disc:'1790',state:'solid'},
+  {n:39,sym:'Y',name:'Yttrium',cat:'transition',mass:'88.906',period:5,group:3,melt:'1526',boil:'3336',density:'4.47',config:'[Kr]4d¹5s²',disc:'1794',state:'solid'},
+  {n:40,sym:'Zr',name:'Zirconium',cat:'transition',mass:'91.224',period:5,group:4,melt:'1855',boil:'4409',density:'6.52',config:'[Kr]4d²5s²',disc:'1789',state:'solid'},
+  {n:41,sym:'Nb',name:'Niobium',cat:'transition',mass:'92.906',period:5,group:5,melt:'2477',boil:'4744',density:'8.57',config:'[Kr]4d⁴5s¹',disc:'1801',state:'solid'},
+  {n:42,sym:'Mo',name:'Molybdenum',cat:'transition',mass:'95.95',period:5,group:6,melt:'2623',boil:'4639',density:'10.22',config:'[Kr]4d⁵5s¹',disc:'1781',state:'solid'},
+  {n:43,sym:'Tc',name:'Technetium',cat:'transition',mass:'98',period:5,group:7,melt:'2157',boil:'4265',density:'11',config:'[Kr]4d⁵5s²',disc:'1937',state:'solid'},
+  {n:44,sym:'Ru',name:'Ruthenium',cat:'transition',mass:'101.07',period:5,group:8,melt:'2334',boil:'4150',density:'12.37',config:'[Kr]4d⁷5s¹',disc:'1844',state:'solid'},
+  {n:45,sym:'Rh',name:'Rhodium',cat:'transition',mass:'102.91',period:5,group:9,melt:'1964',boil:'3695',density:'12.41',config:'[Kr]4d⁸5s¹',disc:'1803',state:'solid'},
+  {n:46,sym:'Pd',name:'Palladium',cat:'transition',mass:'106.42',period:5,group:10,melt:'1554',boil:'2963',density:'12.02',config:'[Kr]4d¹⁰',disc:'1803',state:'solid'},
+  {n:47,sym:'Ag',name:'Silver',cat:'transition',mass:'107.87',period:5,group:11,melt:'961.8',boil:'2162',density:'10.49',config:'[Kr]4d¹⁰5s¹',disc:'ancient',state:'solid'},
+  {n:48,sym:'Cd',name:'Cadmium',cat:'transition',mass:'112.41',period:5,group:12,melt:'321.1',boil:'767',density:'8.65',config:'[Kr]4d¹⁰5s²',disc:'1817',state:'solid'},
+  {n:49,sym:'In',name:'Indium',cat:'post-transition',mass:'114.82',period:5,group:13,melt:'156.6',boil:'2072',density:'7.31',config:'[Kr]4d¹⁰5s²5p¹',disc:'1863',state:'solid'},
+  {n:50,sym:'Sn',name:'Tin',cat:'post-transition',mass:'118.71',period:5,group:14,melt:'231.9',boil:'2602',density:'7.287',config:'[Kr]4d¹⁰5s²5p²',disc:'ancient',state:'solid'},
+  {n:51,sym:'Sb',name:'Antimony',cat:'metalloid',mass:'121.76',period:5,group:15,melt:'630.6',boil:'1587',density:'6.685',config:'[Kr]4d¹⁰5s²5p³',disc:'ancient',state:'solid'},
+  {n:52,sym:'Te',name:'Tellurium',cat:'metalloid',mass:'127.60',period:5,group:16,melt:'449.5',boil:'988',density:'6.232',config:'[Kr]4d¹⁰5s²5p⁴',disc:'1782',state:'solid'},
+  {n:53,sym:'I',name:'Iodine',cat:'halogen',mass:'126.90',period:5,group:17,melt:'113.7',boil:'184.3',density:'4.933',config:'[Kr]4d¹⁰5s²5p⁵',disc:'1811',state:'solid'},
+  {n:54,sym:'Xe',name:'Xenon',cat:'noble',mass:'131.29',period:5,group:18,melt:'-111.8',boil:'-108.1',density:'5.894',config:'[Kr]4d¹⁰5s²5p⁶',disc:'1898',state:'gas'},
+  {n:55,sym:'Cs',name:'Caesium',cat:'alkali',mass:'132.91',period:6,group:1,melt:'28.44',boil:'671',density:'1.93',config:'[Xe]6s¹',disc:'1860',state:'solid'},
+  {n:56,sym:'Ba',name:'Barium',cat:'alkaline',mass:'137.33',period:6,group:2,melt:'727',boil:'1845',density:'3.51',config:'[Xe]6s²',disc:'1808',state:'solid'},
+  {n:57,sym:'La',name:'Lanthanum',cat:'lanthanide',mass:'138.91',period:6,group:3,melt:'920',boil:'3464',density:'6.145',config:'[Xe]5d¹6s²',disc:'1839',state:'solid'},
+  {n:72,sym:'Hf',name:'Hafnium',cat:'transition',mass:'178.49',period:6,group:4,melt:'2233',boil:'4603',density:'13.31',config:'[Xe]4f¹⁴5d²6s²',disc:'1923',state:'solid'},
+  {n:73,sym:'Ta',name:'Tantalum',cat:'transition',mass:'180.95',period:6,group:5,melt:'3017',boil:'5458',density:'16.69',config:'[Xe]4f¹⁴5d³6s²',disc:'1802',state:'solid'},
+  {n:74,sym:'W',name:'Tungsten',cat:'transition',mass:'183.84',period:6,group:6,melt:'3422',boil:'5555',density:'19.3',config:'[Xe]4f¹⁴5d⁴6s²',disc:'1783',state:'solid'},
+  {n:75,sym:'Re',name:'Rhenium',cat:'transition',mass:'186.21',period:6,group:7,melt:'3186',boil:'5596',density:'21.02',config:'[Xe]4f¹⁴5d⁵6s²',disc:'1925',state:'solid'},
+  {n:76,sym:'Os',name:'Osmium',cat:'transition',mass:'190.23',period:6,group:8,melt:'3033',boil:'5012',density:'22.59',config:'[Xe]4f¹⁴5d⁶6s²',disc:'1803',state:'solid'},
+  {n:77,sym:'Ir',name:'Iridium',cat:'transition',mass:'192.22',period:6,group:9,melt:'2446',boil:'4428',density:'22.56',config:'[Xe]4f¹⁴5d⁷6s²',disc:'1803',state:'solid'},
+  {n:78,sym:'Pt',name:'Platinum',cat:'transition',mass:'195.08',period:6,group:10,melt:'1768',boil:'3825',density:'21.45',config:'[Xe]4f¹⁴5d⁹6s¹',disc:'1735',state:'solid'},
+  {n:79,sym:'Au',name:'Gold',cat:'transition',mass:'196.97',period:6,group:11,melt:'1064',boil:'2856',density:'19.3',config:'[Xe]4f¹⁴5d¹⁰6s¹',disc:'ancient',state:'solid'},
+  {n:80,sym:'Hg',name:'Mercury',cat:'transition',mass:'200.59',period:6,group:12,melt:'-38.83',boil:'356.7',density:'13.534',config:'[Xe]4f¹⁴5d¹⁰6s²',disc:'ancient',state:'liquid'},
+  {n:81,sym:'Tl',name:'Thallium',cat:'post-transition',mass:'204.38',period:6,group:13,melt:'304',boil:'1473',density:'11.85',config:'[Xe]4f¹⁴5d¹⁰6s²6p¹',disc:'1861',state:'solid'},
+  {n:82,sym:'Pb',name:'Lead',cat:'post-transition',mass:'207.2',period:6,group:14,melt:'327.5',boil:'1749',density:'11.34',config:'[Xe]4f¹⁴5d¹⁰6s²6p²',disc:'ancient',state:'solid'},
+  {n:83,sym:'Bi',name:'Bismuth',cat:'post-transition',mass:'208.98',period:6,group:15,melt:'271.4',boil:'1564',density:'9.78',config:'[Xe]4f¹⁴5d¹⁰6s²6p³',disc:'1753',state:'solid'},
+  {n:84,sym:'Po',name:'Polonium',cat:'post-transition',mass:'209',period:6,group:16,melt:'254',boil:'962',density:'9.196',config:'[Xe]4f¹⁴5d¹⁰6s²6p⁴',disc:'1898',state:'solid'},
+  {n:85,sym:'At',name:'Astatine',cat:'halogen',mass:'210',period:6,group:17,melt:'302',boil:'337',density:'—',config:'[Xe]4f¹⁴5d¹⁰6s²6p⁵',disc:'1940',state:'solid'},
+  {n:86,sym:'Rn',name:'Radon',cat:'noble',mass:'222',period:6,group:18,melt:'-71',boil:'-61.7',density:'9.73',config:'[Xe]4f¹⁴5d¹⁰6s²6p⁶',disc:'1900',state:'gas'},
+  {n:87,sym:'Fr',name:'Francium',cat:'alkali',mass:'223',period:7,group:1,melt:'27',boil:'677',density:'—',config:'[Rn]7s¹',disc:'1939',state:'solid'},
+  {n:88,sym:'Ra',name:'Radium',cat:'alkaline',mass:'226',period:7,group:2,melt:'700',boil:'1737',density:'5.5',config:'[Rn]7s²',disc:'1898',state:'solid'},
+  {n:89,sym:'Ac',name:'Actinium',cat:'actinide',mass:'227',period:7,group:3,melt:'1050',boil:'3200',density:'10.07',config:'[Rn]6d¹7s²',disc:'1899',state:'solid'},
+  {n:104,sym:'Rf',name:'Rutherfordium',cat:'transition',mass:'267',period:7,group:4,melt:'2100',boil:'5500',density:'23.2',config:'[Rn]5f¹⁴6d²7s²',disc:'1969',state:'solid'},
+  {n:105,sym:'Db',name:'Dubnium',cat:'transition',mass:'268',period:7,group:5,melt:'—',boil:'—',density:'29.3',config:'[Rn]5f¹⁴6d³7s²',disc:'1970',state:'solid'},
+  {n:106,sym:'Sg',name:'Seaborgium',cat:'transition',mass:'269',period:7,group:6,melt:'—',boil:'—',density:'35',config:'[Rn]5f¹⁴6d⁴7s²',disc:'1974',state:'solid'},
+  {n:107,sym:'Bh',name:'Bohrium',cat:'transition',mass:'270',period:7,group:7,melt:'—',boil:'—',density:'37.1',config:'[Rn]5f¹⁴6d⁵7s²',disc:'1981',state:'solid'},
+  {n:108,sym:'Hs',name:'Hassium',cat:'transition',mass:'269',period:7,group:8,melt:'—',boil:'—',density:'40.7',config:'[Rn]5f¹⁴6d⁶7s²',disc:'1984',state:'solid'},
+  {n:109,sym:'Mt',name:'Meitnerium',cat:'unknown',mass:'278',period:7,group:9,melt:'—',boil:'—',density:'37.4',config:'[Rn]5f¹⁴6d⁷7s²',disc:'1982',state:'solid'},
+  {n:110,sym:'Ds',name:'Darmstadtium',cat:'unknown',mass:'281',period:7,group:10,melt:'—',boil:'—',density:'34.8',config:'[Rn]5f¹⁴6d⁸7s²',disc:'1994',state:'solid'},
+  {n:111,sym:'Rg',name:'Roentgenium',cat:'unknown',mass:'282',period:7,group:11,melt:'—',boil:'—',density:'28.7',config:'[Rn]5f¹⁴6d¹⁰7s¹',disc:'1994',state:'solid'},
+  {n:112,sym:'Cn',name:'Copernicium',cat:'transition',mass:'285',period:7,group:12,melt:'—',boil:'—',density:'23.7',config:'[Rn]5f¹⁴6d¹⁰7s²',disc:'1996',state:'liquid'},
+  {n:113,sym:'Nh',name:'Nihonium',cat:'unknown',mass:'286',period:7,group:13,melt:'—',boil:'—',density:'16',config:'[Rn]5f¹⁴6d¹⁰7s²7p¹',disc:'2004',state:'solid'},
+  {n:114,sym:'Fl',name:'Flerovium',cat:'unknown',mass:'289',period:7,group:14,melt:'—',boil:'—',density:'14',config:'[Rn]5f¹⁴6d¹⁰7s²7p²',disc:'1999',state:'solid'},
+  {n:115,sym:'Mc',name:'Moscovium',cat:'unknown',mass:'290',period:7,group:15,melt:'—',boil:'—',density:'13.5',config:'[Rn]5f¹⁴6d¹⁰7s²7p³',disc:'2003',state:'solid'},
+  {n:116,sym:'Lv',name:'Livermorium',cat:'unknown',mass:'293',period:7,group:16,melt:'—',boil:'—',density:'12.9',config:'[Rn]5f¹⁴6d¹⁰7s²7p⁴',disc:'2000',state:'solid'},
+  {n:117,sym:'Ts',name:'Tennessine',cat:'unknown',mass:'294',period:7,group:17,melt:'—',boil:'—',density:'7.17',config:'[Rn]5f¹⁴6d¹⁰7s²7p⁵',disc:'2010',state:'solid'},
+  {n:118,sym:'Og',name:'Oganesson',cat:'unknown',mass:'294',period:7,group:18,melt:'—',boil:'—',density:'5',config:'[Rn]5f¹⁴6d¹⁰7s²7p⁶',disc:'2002',state:'gas'},
+  {n:58,sym:'Ce',name:'Cerium',cat:'lanthanide',mass:'140.12',period:8,group:4,melt:'798',boil:'3443',density:'6.77',config:'[Xe]4f¹5d¹6s²',disc:'1803',state:'solid'},
+  {n:59,sym:'Pr',name:'Praseodymium',cat:'lanthanide',mass:'140.91',period:8,group:5,melt:'931',boil:'3520',density:'6.77',config:'[Xe]4f³6s²',disc:'1885',state:'solid'},
+  {n:60,sym:'Nd',name:'Neodymium',cat:'lanthanide',mass:'144.24',period:8,group:6,melt:'1016',boil:'3074',density:'7.01',config:'[Xe]4f⁴6s²',disc:'1885',state:'solid'},
+  {n:61,sym:'Pm',name:'Promethium',cat:'lanthanide',mass:'145',period:8,group:7,melt:'1042',boil:'3000',density:'7.26',config:'[Xe]4f⁵6s²',disc:'1945',state:'solid'},
+  {n:62,sym:'Sm',name:'Samarium',cat:'lanthanide',mass:'150.36',period:8,group:8,melt:'1072',boil:'1794',density:'7.52',config:'[Xe]4f⁶6s²',disc:'1879',state:'solid'},
+  {n:63,sym:'Eu',name:'Europium',cat:'lanthanide',mass:'151.96',period:8,group:9,melt:'822',boil:'1529',density:'5.244',config:'[Xe]4f⁷6s²',disc:'1901',state:'solid'},
+  {n:64,sym:'Gd',name:'Gadolinium',cat:'lanthanide',mass:'157.25',period:8,group:10,melt:'1313',boil:'3273',density:'7.9',config:'[Xe]4f⁷5d¹6s²',disc:'1880',state:'solid'},
+  {n:65,sym:'Tb',name:'Terbium',cat:'lanthanide',mass:'158.93',period:8,group:11,melt:'1356',boil:'3230',density:'8.23',config:'[Xe]4f⁹6s²',disc:'1843',state:'solid'},
+  {n:66,sym:'Dy',name:'Dysprosium',cat:'lanthanide',mass:'162.50',period:8,group:12,melt:'1412',boil:'2567',density:'8.55',config:'[Xe]4f¹⁰6s²',disc:'1886',state:'solid'},
+  {n:67,sym:'Ho',name:'Holmium',cat:'lanthanide',mass:'164.93',period:8,group:13,melt:'1474',boil:'2700',density:'8.79',config:'[Xe]4f¹¹6s²',disc:'1878',state:'solid'},
+  {n:68,sym:'Er',name:'Erbium',cat:'lanthanide',mass:'167.26',period:8,group:14,melt:'1529',boil:'2868',density:'9.066',config:'[Xe]4f¹²6s²',disc:'1843',state:'solid'},
+  {n:69,sym:'Tm',name:'Thulium',cat:'lanthanide',mass:'168.93',period:8,group:15,melt:'1545',boil:'1950',density:'9.32',config:'[Xe]4f¹³6s²',disc:'1879',state:'solid'},
+  {n:70,sym:'Yb',name:'Ytterbium',cat:'lanthanide',mass:'173.04',period:8,group:16,melt:'824',boil:'1196',density:'6.9',config:'[Xe]4f¹⁴6s²',disc:'1878',state:'solid'},
+  {n:71,sym:'Lu',name:'Lutetium',cat:'lanthanide',mass:'174.97',period:8,group:17,melt:'1663',boil:'3402',density:'9.841',config:'[Xe]4f¹⁴5d¹6s²',disc:'1907',state:'solid'},
+  {n:90,sym:'Th',name:'Thorium',cat:'actinide',mass:'232.04',period:9,group:4,melt:'1750',boil:'4788',density:'11.72',config:'[Rn]6d²7s²',disc:'1829',state:'solid'},
+  {n:91,sym:'Pa',name:'Protactinium',cat:'actinide',mass:'231.04',period:9,group:5,melt:'1572',boil:'4000',density:'15.37',config:'[Rn]5f²6d¹7s²',disc:'1917',state:'solid'},
+  {n:92,sym:'U',name:'Uranium',cat:'actinide',mass:'238.03',period:9,group:6,melt:'1135',boil:'4131',density:'19.1',config:'[Rn]5f³6d¹7s²',disc:'1789',state:'solid'},
+  {n:93,sym:'Np',name:'Neptunium',cat:'actinide',mass:'237',period:9,group:7,melt:'644',boil:'4000',density:'20.45',config:'[Rn]5f⁴6d¹7s²',disc:'1940',state:'solid'},
+  {n:94,sym:'Pu',name:'Plutonium',cat:'actinide',mass:'244',period:9,group:8,melt:'640',boil:'3228',density:'19.84',config:'[Rn]5f⁶7s²',disc:'1940',state:'solid'},
+  {n:95,sym:'Am',name:'Americium',cat:'actinide',mass:'243',period:9,group:9,melt:'1176',boil:'2011',density:'13.69',config:'[Rn]5f⁷7s²',disc:'1944',state:'solid'},
+  {n:96,sym:'Cm',name:'Curium',cat:'actinide',mass:'247',period:9,group:10,melt:'1345',boil:'3110',density:'13.51',config:'[Rn]5f⁷6d¹7s²',disc:'1944',state:'solid'},
+  {n:97,sym:'Bk',name:'Berkelium',cat:'actinide',mass:'247',period:9,group:11,melt:'986',boil:'—',density:'14.78',config:'[Rn]5f⁹7s²',disc:'1949',state:'solid'},
+  {n:98,sym:'Cf',name:'Californium',cat:'actinide',mass:'251',period:9,group:12,melt:'900',boil:'—',density:'15.1',config:'[Rn]5f¹⁰7s²',disc:'1950',state:'solid'},
+  {n:99,sym:'Es',name:'Einsteinium',cat:'actinide',mass:'252',period:9,group:13,melt:'860',boil:'—',density:'—',config:'[Rn]5f¹¹7s²',disc:'1952',state:'solid'},
+  {n:100,sym:'Fm',name:'Fermium',cat:'actinide',mass:'257',period:9,group:14,melt:'1527',boil:'—',density:'—',config:'[Rn]5f¹²7s²',disc:'1952',state:'solid'},
+  {n:101,sym:'Md',name:'Mendelevium',cat:'actinide',mass:'258',period:9,group:15,melt:'827',boil:'—',density:'—',config:'[Rn]5f¹³7s²',disc:'1955',state:'solid'},
+  {n:102,sym:'No',name:'Nobelium',cat:'actinide',mass:'259',period:9,group:16,melt:'827',boil:'—',density:'—',config:'[Rn]5f¹⁴7s²',disc:'1966',state:'solid'},
+  {n:103,sym:'Lr',name:'Lawrencium',cat:'actinide',mass:'266',period:9,group:17,melt:'1627',boil:'—',density:'—',config:'[Rn]5f¹⁴7s²7p¹',disc:'1961',state:'solid'},
+];
+// =====================================================
+
+let current = null;
+let abortCtrl = null;
+let activeCat = 'all';
+let activeProps = new Set();
+let colorMode = 'category';
+let compareMode = false;
+let compareSlots = [null, null];
+
+// Helpers ----------------------------------------------
+const elByN = n => EL.find(e => e.n === parseInt(n));
+
+function discoveryYear(disc) {
+  if (disc === 'ancient') return -3000;
+  const m = String(disc).match(/\d{4}/);
+  return m ? parseInt(m[0]) : 0;
+}
+
+// Heatmap colors based on a min/max range (low → high: blue → cream → orange → red)
+function heatColor(val, min, max) {
+  if (val == null || isNaN(val)) return { bg: '#1c1c1c', text: '#888780' };
+  const t = Math.max(0, Math.min(1, (val - min) / (max - min)));
+  // 5-stop gradient: deep blue → teal → cream → amber → deep red
+  const stops = [
+    [0.00, [13, 51, 88]],
+    [0.25, [6, 51, 37]],
+    [0.50, [92, 75, 38]],
+    [0.75, [200, 169, 110]],
+    [1.00, [180, 50, 50]],
+  ];
+  let i = 0;
+  while (i < stops.length - 1 && t > stops[i+1][0]) i++;
+  const [t0, c0] = stops[i], [t1, c1] = stops[i+1];
+  const f = (t - t0) / (t1 - t0 || 1);
+  const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+  const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+  const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+  // text color: white-ish for darker shades, dark for brighter
+  const lum = 0.299*r + 0.587*g + 0.114*b;
+  return { bg: `rgb(${r},${g},${b})`, text: lum < 130 ? '#f5e6c8' : '#1a1208' };
+}
+
+function getCellStyle(e) {
+  if (colorMode === 'category') return CATS[e.cat] || CATS.unknown;
+  if (colorMode === 'state') return STATE_COLORS[e.state] || CATS.unknown;
+  if (colorMode === 'discovery') {
+    const y = discoveryYear(e.disc);
+    return heatColor(y, -3000, 2010);
+  }
+  const ext = EXT[e.n];
+  if (!ext) return CATS.unknown;
+  if (colorMode === 'electronegativity') return heatColor(ext.en, 0.7, 4.0);
+  if (colorMode === 'radius') return heatColor(ext.radius, 30, 350);
+  if (colorMode === 'ionization') return heatColor(ext.ie, 370, 2400);
+  if (colorMode === 'density') return heatColor(parseFloat(e.density), 0.08, 23);
+  return CATS.unknown;
+}
+
+function getHeatValue(e) {
+  if (colorMode === 'electronegativity') return EXT[e.n]?.en;
+  if (colorMode === 'radius') return EXT[e.n]?.radius;
+  if (colorMode === 'ionization') return EXT[e.n]?.ie;
+  if (colorMode === 'density') {
+    const d = parseFloat(e.density);
+    return isNaN(d) ? null : d;
+  }
+  if (colorMode === 'discovery') return e.disc === 'ancient' ? '~ancient' : e.disc;
+  return null;
+}
+
+// Grid building ---------------------------------------
+function buildGrid() {
+  const grid = document.getElementById('pt-grid');
+  grid.innerHTML = '';
+  const map = {};
+  EL.forEach(e => { map[`${e.period}-${e.group}`] = e; });
+
+  for (let p = 1; p <= 7; p++) {
+    for (let g = 1; g <= 18; g++) {
+      const e = map[`${p}-${g}`];
+      const d = document.createElement('div');
+      if (!e) {
+        d.className = 'cell gap';
+        if ((p===6 && g===3) || (p===7 && g===3))
+          d.innerHTML = `<span class="gap-label">${p===6?'57–71':'89–103'}</span>`;
+      } else {
+        styleCell(d, e);
+        d.addEventListener('click', () => onCellClick(e, d));
+      }
+      grid.appendChild(d);
+    }
+  }
+  grid.appendChild(subRow(58, 71));
+  grid.appendChild(subRow(90, 103));
+}
+
+function subRow(from, to) {
+  const row = document.createElement('div');
+  row.style.cssText = 'grid-column:1/19;margin-top:3px;display:grid;grid-template-columns:repeat(18,1fr);gap:2.5px;';
+  for (let i = 0; i < 18; i++) {
+    const n = from + (i - 2);
+    const e = EL.find(x => x.n === n);
+    const d = document.createElement('div');
+    if (i < 2 || i >= 17 || n < from || n > to) {
+      d.className = 'cell gap';
+    } else if (e) {
+      styleCell(d, e);
+      d.addEventListener('click', () => onCellClick(e, d));
+    } else {
+      d.className = 'cell gap';
+    }
+    row.appendChild(d);
+  }
+  return row;
+}
+
+function styleCell(d, e) {
+  const c = getCellStyle(e);
+  d.className = 'cell';
+  d.style.background = c.bg;
+  d.style.color = c.text;
+  d.dataset.n = e.n;
+  d.dataset.cat = e.cat;
+  d.dataset.period = e.period <= 7 ? e.period : (e.period === 8 ? 6 : 7);
+  d.dataset.group = e.group;
+
+  const heatVal = getHeatValue(e);
+  let heatHTML = '';
+  if (heatVal != null && heatVal !== '') {
+    const display = typeof heatVal === 'number' ? (heatVal < 10 ? heatVal.toFixed(2) : Math.round(heatVal)) : heatVal;
+    heatHTML = `<span class="heat-val">${display}</span>`;
+  }
+  d.innerHTML = `<span class="num">${e.n}</span><span class="sym">${e.sym}</span><span class="name">${e.name}</span>${heatHTML}`;
+}
+
+function refreshGrid() {
+  // Re-style all cells without rebuilding (to keep transitions)
+  document.querySelectorAll('.cell:not(.gap)').forEach(d => {
+    const e = elByN(d.dataset.n);
+    if (e) styleCell(d, e);
+  });
+  applyFilters();
+}
+
+function buildAxisLabels() {
+  const cols = document.getElementById('axis-cols');
+  cols.innerHTML = '';
+  for (let g = 1; g <= 18; g++) {
+    const div = document.createElement('div');
+    div.className = 'axis-col';
+    div.dataset.group = g;
+    div.textContent = g;
+    div.addEventListener('click', () => toggleHighlight('group', g));
+    cols.appendChild(div);
+  }
+  const rows = document.getElementById('axis-rows');
+  rows.innerHTML = '';
+  for (let p = 1; p <= 7; p++) {
+    const div = document.createElement('div');
+    div.className = 'axis-row';
+    div.dataset.period = p;
+    div.textContent = p;
+    div.addEventListener('click', () => toggleHighlight('period', p));
+    rows.appendChild(div);
+  }
+}
+
+let activeHighlight = null; // {kind: 'period'|'group', val: number}
+function toggleHighlight(kind, val) {
+  if (activeHighlight && activeHighlight.kind === kind && activeHighlight.val === val) {
+    activeHighlight = null;
+  } else {
+    activeHighlight = { kind, val };
+  }
+  applyHighlight();
+}
+function applyHighlight() {
+  document.querySelectorAll('.axis-col, .axis-row').forEach(e => e.classList.remove('highlighted'));
+  document.querySelectorAll('.cell').forEach(c => c.classList.remove('row-highlight', 'col-highlight'));
+  if (!activeHighlight) return;
+  const { kind, val } = activeHighlight;
+  if (kind === 'group') {
+    document.querySelectorAll(`.axis-col[data-group="${val}"]`).forEach(e => e.classList.add('highlighted'));
+    document.querySelectorAll(`.cell[data-group="${val}"]`).forEach(c => c.classList.add('col-highlight'));
+  } else {
+    document.querySelectorAll(`.axis-row[data-period="${val}"]`).forEach(e => e.classList.add('highlighted'));
+    document.querySelectorAll(`.cell[data-period="${val}"]`).forEach(c => c.classList.add('row-highlight'));
+  }
+}
+
+function buildLegend() {
+  const leg = document.getElementById('legend');
+  leg.innerHTML = '';
+  if (colorMode === 'category') {
+    Object.entries(CATS).forEach(([k, v]) => {
+      const d = document.createElement('div');
+      d.className = 'leg';
+      d.innerHTML = `<div class="leg-dot" style="background:${v.bg};border:0.5px solid ${v.text}40"></div><span>${v.label}</span>`;
+      leg.appendChild(d);
+    });
+  } else if (colorMode === 'state') {
+    Object.entries(STATE_COLORS).forEach(([k, v]) => {
+      const d = document.createElement('div');
+      d.className = 'leg';
+      d.innerHTML = `<div class="leg-dot" style="background:${v.bg}"></div><span>${k}</span>`;
+      leg.appendChild(d);
+    });
+  } else {
+    const labels = {
+      discovery: ['Ancient', 'Modern', '21st century'],
+      electronegativity: ['Low (0.7)', 'Mid', 'High (4.0)'],
+      radius: ['Small (30 pm)', 'Mid', 'Large (350 pm)'],
+      ionization: ['Low (370 kJ/mol)', 'Mid', 'High (2400 kJ/mol)'],
+      density: ['Low (0.08 g/cm³)', 'Mid', 'High (23 g/cm³)'],
+    }[colorMode];
+    if (labels) {
+      labels.forEach((l, i) => {
+        const d = document.createElement('div');
+        d.className = 'leg';
+        const t = i === 0 ? 0 : i === 1 ? 0.5 : 1;
+        const dummy = heatColor(t, 0, 1);
+        d.innerHTML = `<div class="leg-dot" style="background:${dummy.bg}"></div><span>${l}</span>`;
+        leg.appendChild(d);
+      });
+    }
+  }
+}
+
+// Cell interactions -----------------------------------
+function onCellClick(el, div) {
+  if (compareMode) {
+    addToCompare(el);
+    return;
+  }
+  pick(el, div);
+}
+
+function pick(el, div, skipHash) {
+  document.querySelectorAll('.cell.active-el').forEach(c => c.classList.remove('active-el'));
+  if (!div) div = document.querySelector(`.cell[data-n="${el.n}"]`);
+  if (div) div.classList.add('active-el');
+  current = el;
+  renderPanel(el);
+  if (!skipHash) {
+    history.replaceState(null, '', '#' + el.name.toLowerCase().replace(/\s/g, ''));
+  }
+  // Close dive if switching
+  const dive = document.getElementById('deep-dive');
+  if (dive.classList.contains('open')) {
+    if (abortCtrl) try { abortCtrl.abort(); } catch(e){}
+    dive.classList.remove('open');
+  }
+  // Smooth scroll to panel on small screens
+  if (window.innerWidth < 700) {
+    setTimeout(() => document.getElementById('panel').scrollIntoView({behavior:'smooth', block:'start'}), 80);
+  }
+}
+
+function renderPanel(el) {
+  const c = CATS[el.cat] || CATS.unknown;
+  const ext = EXT[el.n] || {};
+  const pd = el.period <= 7 ? el.period : el.period === 8 ? 6 : 7;
+  const tags = [];
+  if (ext.radioactive) tags.push('<span style="color:#E24B4A">☢ radioactive</span>');
+  if (ext.magnetic === 'ferro') tags.push('<span style="color:#85B7EB">⚛ ferromagnetic</span>');
+
+  document.getElementById('panel').innerHTML = `
+    <div class="el-header">
+      <div class="el-symbol-big" style="color:${c.text};background:${c.bg}">${el.sym}</div>
+      <div class="el-info">
+        <h2>${el.name}</h2>
+        <span class="el-cat" style="background:${c.bg};color:${c.text}">${c.label}</span>
+        <div class="el-meta">No. ${el.n} · Period ${pd} · Group ${el.group} · ${el.state} at room temp · Discovered ${el.disc}${tags.length?' · '+tags.join(' · '):''}</div>
+      </div>
+    </div>
+    <div class="el-stats">
+      <div class="stat-card"><div class="s-label">Atomic mass</div><div class="s-val">${el.mass} u</div></div>
+      <div class="stat-card"><div class="s-label">Melting pt</div><div class="s-val">${el.melt}°C</div></div>
+      <div class="stat-card"><div class="s-label">Boiling pt</div><div class="s-val">${el.boil}°C</div></div>
+      <div class="stat-card"><div class="s-label">Density</div><div class="s-val">${el.density} g/cm³</div></div>
+      ${ext.en != null ? `<div class="stat-card"><div class="s-label">Electronegativity</div><div class="s-val">${ext.en}</div></div>` : ''}
+      ${ext.radius != null ? `<div class="stat-card"><div class="s-label">Atomic radius</div><div class="s-val">${ext.radius} pm</div></div>` : ''}
+      ${ext.ie != null ? `<div class="stat-card"><div class="s-label">Ionization E</div><div class="s-val">${ext.ie} kJ/mol</div></div>` : ''}
+      <div class="stat-card"><div class="s-label">Shells</div><div class="s-val">${ext.shells ? ext.shells.join('·') : '—'}</div></div>
+    </div>
+    <div class="el-config">Electron config: <span>${el.config}</span></div>
+    <div class="panel-actions">
+      <button class="deep-dive-btn" id="dive-btn" onclick="startDive()">
+        <span>⬡</span>&nbsp;Deep Dive into ${el.name}
+      </button>
+      <button class="share-btn" onclick="copyShareLink()">⌘ Copy link</button>
+    </div>`;
+}
+
+function copyShareLink() {
+  const url = location.href;
+  if (navigator.clipboard) navigator.clipboard.writeText(url);
+  const btn = event.target;
+  const orig = btn.textContent;
+  btn.textContent = '✓ Copied';
+  setTimeout(() => btn.textContent = orig, 1500);
+}
+
+// Electron shell SVG diagram --------------------------
+function shellSVG(shells) {
+  const size = 240;
+  const cx = size/2, cy = size/2;
+  const max = shells.length;
+  const baseR = 16;
+  let svg = `<svg class="shell-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">`;
+  // nucleus
+  svg += `<circle cx="${cx}" cy="${cy}" r="12" fill="var(--accent)" />`;
+  svg += `<text x="${cx}" y="${cy+4}" text-anchor="middle" fill="var(--bg)" font-family="DM Mono, monospace" font-size="11" font-weight="600">+</text>`;
+
+  shells.forEach((count, i) => {
+    const r = baseR + (i+1) * ((size/2 - baseR - 8) / max);
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border2)" stroke-width="0.7" />`;
+    // electrons distributed
+    for (let j = 0; j < count; j++) {
+      const angle = (j / count) * Math.PI * 2 - Math.PI/2;
+      const ex = cx + r * Math.cos(angle);
+      const ey = cy + r * Math.sin(angle);
+      svg += `<circle cx="${ex}" cy="${ey}" r="2.2" fill="var(--accent2)" />`;
+    }
+    // shell label
+    svg += `<text x="${cx + r + 6}" y="${cy - 4}" fill="var(--muted)" font-family="DM Mono, monospace" font-size="9">${count}</text>`;
+  });
+  svg += `</svg>`;
+  return svg;
+}
+
+// Isotopes table --------------------------------------
+function isotopesHTML(isotopes) {
+  if (!isotopes || !isotopes.length) return '';
+  const rows = isotopes.map(iso => `
+    <tr>
+      <td>${iso.a}</td>
+      <td>${iso.abundance}</td>
+      <td>${iso.halflife}</td>
+      <td style="color:var(--muted)">${iso.note || ''}</td>
+    </tr>`).join('');
+  return `<table class="isotopes-table">
+    <thead><tr><th>Mass #</th><th>Abundance</th><th>Half-life</th><th>Note</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+// Related elements ------------------------------------
+function relatedHTML(el) {
+  // Find: same category, same period, same group (excluding self)
+  const sameCat = EL.filter(x => x.cat === el.cat && x.n !== el.n).slice(0, 5);
+  const sameGroup = EL.filter(x => x.group === el.group && x.n !== el.n && x.cat !== el.cat).slice(0, 4);
+  const set = new Set();
+  const items = [];
+  for (const x of [...sameGroup, ...sameCat]) {
+    if (set.has(x.n)) continue;
+    if (items.length >= 6) break;
+    set.add(x.n);
+    items.push(x);
+  }
+  if (!items.length) return '';
+  return `<div class="related-row">${items.map(x => {
+    const c = CATS[x.cat] || CATS.unknown;
+    return `<div class="related-chip" onclick="navigateTo(${x.n})" style="background:${c.bg}33;color:${c.text};border-color:${c.bg}">
+      <span class="rc-sym">${x.sym}</span><span class="rc-name">${x.name}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function navigateTo(n) {
+  const el = elByN(n);
+  if (el) {
+    pick(el);
+    document.getElementById('table').scrollIntoView({behavior:'smooth'});
+  }
+}
+
+// Deep dive -------------------------------------------
+function startDive() {
+  const el = current; if (!el) return;
+  const dive = document.getElementById('deep-dive');
+  const content = document.getElementById('dd-content');
+  const c = CATS[el.cat] || CATS.unknown;
+  const pd = el.period <= 7 ? el.period : el.period === 8 ? 6 : 7;
+  const ext = EXT[el.n] || {};
+
+  document.getElementById('dd-sym').textContent = el.sym;
+  document.getElementById('dd-sym').style.color = c.text;
+  document.getElementById('dd-name').textContent = el.name;
+  document.getElementById('dd-sub').textContent = `Element ${el.n} · ${c.label} · Period ${pd}, Group ${el.group} · ${el.config}`;
+
+  dive.classList.add('open');
+  setTimeout(() => dive.scrollIntoView({behavior:'smooth', block:'start'}), 60);
+
+  const baseText = (typeof DEEP_DIVES !== 'undefined' && DEEP_DIVES[el.n])
+    ? DEEP_DIVES[el.n]
+    : '<p style="color:var(--muted)">Deep dive content unavailable for this element.</p>';
+
+  // Add electron shell diagram, isotopes, related — appended after main content
+  const shellBlock = ext.shells ? `
+    <h3>Electron Shells</h3>
+    <div class="shell-diagram">
+      ${shellSVG(ext.shells)}
+      <div class="shell-info">
+        <strong>${ext.shells.length} shell${ext.shells.length>1?'s':''}</strong>
+        Configuration: <span style="font-family:var(--mono)">${el.config}</span><br/>
+        Distribution: ${ext.shells.map((c,i)=>`shell ${i+1}: ${c}e⁻`).join(', ')}
+      </div>
+    </div>` : '';
+
+  const isoBlock = ext.isotopes ? `
+    <h3>Notable Isotopes</h3>
+    ${isotopesHTML(ext.isotopes)}` : '';
+
+  const relBlock = `<h3>Related Elements</h3>${relatedHTML(el)}`;
+
+  const fullText = baseText + shellBlock + isoBlock + relBlock;
+
+  if (abortCtrl) try { abortCtrl.abort(); } catch(e){}
+  abortCtrl = new AbortController();
+  const signal = abortCtrl.signal;
+
+  content.innerHTML = '<span class="stream-cursor"></span>';
+  let i = 0;
+  const step = Math.max(20, Math.floor(fullText.length / 200));
+  function tick() {
+    if (signal.aborted) { content.innerHTML = fullText; return; }
+    i = Math.min(i + step, fullText.length);
+    content.innerHTML = fullText.slice(0, i) + (i < fullText.length ? '<span class="stream-cursor"></span>' : '');
+    if (i < fullText.length) requestAnimationFrame(tick);
+    else content.innerHTML = fullText;
+  }
+  requestAnimationFrame(tick);
+}
+
+// Filters ---------------------------------------------
+function onSearchInput() {
+  applyFilters();
+}
+function filterCat(btn, cat) {
+  activeCat = cat;
+  document.querySelectorAll('.controls .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+function togglePropFilter(btn, prop) {
+  if (activeProps.has(prop)) {
+    activeProps.delete(prop);
+    btn.classList.remove('active');
+  } else {
+    activeProps.add(prop);
+    btn.classList.add('active');
+  }
+  applyFilters();
+}
+function applyFilters() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  document.querySelectorAll('.cell:not(.gap)').forEach(d => {
+    const e = elByN(d.dataset.n);
+    if (!e) return;
+    const ext = EXT[e.n] || {};
+    let ok = (!q || e.name.toLowerCase().includes(q) || e.sym.toLowerCase().includes(q) || String(e.n).includes(q))
+          && (activeCat === 'all' || e.cat === activeCat);
+    for (const p of activeProps) {
+      if (p === 'solid' || p === 'liquid' || p === 'gas') {
+        if (e.state !== p) ok = false;
+      } else if (p === 'radioactive') {
+        if (!ext.radioactive) ok = false;
+      } else if (p === 'ferro') {
+        if (ext.magnetic !== 'ferro') ok = false;
+      }
+    }
+    d.classList.toggle('dimmed', !ok);
+  });
+}
+
+// Color modes -----------------------------------------
+function setColorMode(mode) {
+  colorMode = mode;
+  refreshGrid();
+  buildLegend();
+}
+
+// Compare mode ----------------------------------------
+function toggleCompareMode(btn) {
+  compareMode = !compareMode;
+  btn.classList.toggle('active', compareMode);
+  document.getElementById('compare-bar').classList.toggle('active', compareMode);
+  if (!compareMode) {
+    compareSlots = [null, null];
+    refreshCompareBar();
+    document.querySelectorAll('.cell.compare-slot').forEach(c => c.classList.remove('compare-slot'));
+  }
+}
+function exitCompareMode() {
+  const btn = document.getElementById('compare-btn');
+  if (compareMode) toggleCompareMode(btn);
+}
+function addToCompare(el) {
+  if (compareSlots[0] && compareSlots[0].n === el.n) { compareSlots[0] = null; }
+  else if (compareSlots[1] && compareSlots[1].n === el.n) { compareSlots[1] = null; }
+  else if (!compareSlots[0]) compareSlots[0] = el;
+  else if (!compareSlots[1]) compareSlots[1] = el;
+  else { compareSlots[0] = compareSlots[1]; compareSlots[1] = el; }
+  refreshCompareBar();
+}
+function refreshCompareBar() {
+  document.querySelectorAll('.cell.compare-slot').forEach(c => c.classList.remove('compare-slot'));
+  for (let i = 0; i < 2; i++) {
+    const el = compareSlots[i];
+    const slot = document.getElementById(`compare-slot-${i+1}`);
+    if (el) {
+      const c = CATS[el.cat] || CATS.unknown;
+      slot.outerHTML = `<div id="compare-slot-${i+1}" class="compare-slot-card">
+        <div class="compare-slot-sym" style="color:${c.text};background:${c.bg}">${el.sym}</div>
+        <div class="compare-slot-info"><div class="csi-name">${el.name}</div><div class="csi-meta">No. ${el.n}</div></div>
+        <button class="compare-slot-clear" onclick="compareSlots[${i}]=null;refreshCompareBar();">×</button>
+      </div>`;
+      const cell = document.querySelector(`.cell[data-n="${el.n}"]`);
+      if (cell) cell.classList.add('compare-slot');
+    } else {
+      slot.outerHTML = `<div id="compare-slot-${i+1}" class="compare-slot-empty">Slot ${i+1}: pick ${i===0?'an':'another'} element</div>`;
+    }
+  }
+  document.getElementById('compare-go-btn').disabled = !(compareSlots[0] && compareSlots[1]);
+}
+
+function openCompare() {
+  const [a, b] = compareSlots;
+  if (!a || !b) return;
+  const ca = CATS[a.cat] || CATS.unknown;
+  const cb = CATS[b.cat] || CATS.unknown;
+  const ea = EXT[a.n] || {}, eb = EXT[b.n] || {};
+
+  const stats = [
+    ['Atomic number', a.n, b.n],
+    ['Atomic mass', a.mass + ' u', b.mass + ' u'],
+    ['Category', CATS[a.cat]?.label || '—', CATS[b.cat]?.label || '—'],
+    ['State', a.state, b.state],
+    ['Period · Group', `${a.period<=7?a.period:6}·${a.group}`, `${b.period<=7?b.period:6}·${b.group}`],
+    ['Melting point', a.melt + '°C', b.melt + '°C'],
+    ['Boiling point', a.boil + '°C', b.boil + '°C'],
+    ['Density', a.density + ' g/cm³', b.density + ' g/cm³'],
+    ['Electronegativity', ea.en ?? '—', eb.en ?? '—'],
+    ['Atomic radius', ea.radius != null ? ea.radius+' pm' : '—', eb.radius != null ? eb.radius+' pm' : '—'],
+    ['Ionization E', ea.ie != null ? ea.ie+' kJ/mol' : '—', eb.ie != null ? eb.ie+' kJ/mol' : '—'],
+    ['Shells', ea.shells?.join('·') || '—', eb.shells?.join('·') || '—'],
+    ['Config', a.config, b.config],
+    ['Discovery', a.disc, b.disc],
+    ['Magnetic', ea.magnetic ?? '—', eb.magnetic ?? '—'],
+    ['Radioactive', ea.radioactive ? 'yes' : 'no', eb.radioactive ? 'yes' : 'no'],
+  ];
+
+  const html = `
+    <div class="compare-grid">
+      <div class="compare-col" style="border-top:3px solid ${ca.text}">
+        <div style="font-size:48px;font-weight:600;color:${ca.text};line-height:1;margin-bottom:6px">${a.sym}</div>
+        <div style="font-family:var(--serif);font-size:24px;margin-bottom:4px">${a.name}</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">No. ${a.n} · ${ca.label}</div>
+      </div>
+      <div class="compare-col" style="border-top:3px solid ${cb.text}">
+        <div style="font-size:48px;font-weight:600;color:${cb.text};line-height:1;margin-bottom:6px">${b.sym}</div>
+        <div style="font-family:var(--serif);font-size:24px;margin-bottom:4px">${b.name}</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">No. ${b.n} · ${cb.label}</div>
+      </div>
+    </div>
+    <div class="compare-stats-table">
+      ${stats.map(([k,va,vb]) => `<div>${k}</div><div>${va}</div><div>${vb}</div>`).join('')}
+    </div>`;
+  document.getElementById('compare-content').innerHTML = html;
+  document.getElementById('compare-modal').classList.add('open');
+}
+function closeCompare() {
+  document.getElementById('compare-modal').classList.remove('open');
+}
+
+// Quiz ------------------------------------------------
+let quizScore = { correct: 0, total: 0 };
+let quizCurrent = null;
+let quizAnswered = false;
+
+function openQuiz() {
+  document.getElementById('quiz-modal').classList.add('open');
+  newQuizQuestion();
+}
+function closeQuiz() {
+  document.getElementById('quiz-modal').classList.remove('open');
+}
+function newQuizQuestion() {
+  quizAnswered = false;
+  const correct = EL[Math.floor(Math.random() * EL.length)];
+  const distractors = [];
+  while (distractors.length < 3) {
+    const c = EL[Math.floor(Math.random() * EL.length)];
+    if (c.n !== correct.n && !distractors.find(d => d.n === c.n)) distractors.push(c);
+  }
+  const opts = [correct, ...distractors].sort(() => Math.random() - 0.5);
+  quizCurrent = correct;
+  const cs = CATS[correct.cat] || CATS.unknown;
+  document.getElementById('quiz-body').innerHTML = `
+    <div class="quiz-card">
+      <div class="quiz-symbol" style="color:${cs.text};background:${cs.bg}">${correct.sym}</div>
+      <div class="quiz-prompt">Which element has this symbol?</div>
+      <div class="quiz-options">
+        ${opts.map((o, i) => `<button class="quiz-option" data-n="${o.n}" onclick="answerQuiz(${o.n}, ${correct.n})">${o.name}</button>`).join('')}
+      </div>
+      <div class="quiz-stats">
+        <span>Correct: <strong>${quizScore.correct}</strong></span>
+        <span>Total: <strong>${quizScore.total}</strong></span>
+        <span>Accuracy: <strong>${quizScore.total ? Math.round(quizScore.correct/quizScore.total*100) : 0}%</strong></span>
+      </div>
+    </div>`;
+}
+function answerQuiz(picked, correct) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  quizScore.total++;
+  if (picked === correct) quizScore.correct++;
+  document.querySelectorAll('.quiz-option').forEach(b => {
+    b.disabled = true;
+    const n = parseInt(b.dataset.n);
+    if (n === correct) b.classList.add('correct');
+    else if (n === picked && picked !== correct) b.classList.add('wrong');
+  });
+  setTimeout(() => {
+    const stats = document.querySelector('.quiz-stats');
+    if (stats) stats.innerHTML = `<span>Correct: <strong>${quizScore.correct}</strong></span><span>Total: <strong>${quizScore.total}</strong></span><span>Accuracy: <strong>${Math.round(quizScore.correct/quizScore.total*100)}%</strong></span>`;
+    const card = document.querySelector('.quiz-card');
+    if (card && !card.querySelector('.quiz-next')) {
+      const btn = document.createElement('button');
+      btn.className = 'quiz-next';
+      btn.textContent = 'Next →';
+      btn.onclick = newQuizQuestion;
+      card.appendChild(btn);
+    }
+  }, 200);
+}
+
+// Timeline --------------------------------------------
+function openTimeline() {
+  const sorted = [...EL].sort((a,b) => discoveryYear(a.disc) - discoveryYear(b.disc));
+  const html = sorted.map(e => {
+    const c = CATS[e.cat] || CATS.unknown;
+    return `<div class="tl-item" onclick="closeTimeline();navigateTo(${e.n})" style="background:${c.bg}22;border-color:${c.bg}55">
+      <div class="tl-year">${e.disc}</div>
+      <div class="tl-sym" style="color:${c.text};background:${c.bg}">${e.sym}</div>
+      <div class="tl-name">${e.name}</div>
+      <div class="tl-meta">No. ${e.n}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('timeline-scroll').innerHTML = html;
+  document.getElementById('timeline-modal').classList.add('open');
+}
+function closeTimeline() {
+  document.getElementById('timeline-modal').classList.remove('open');
+}
+
+// Element of the day ----------------------------------
+function buildEotd() {
+  // Deterministic by date — same element for everyone on a given day
+  const today = new Date();
+  const seed = today.getFullYear() * 1000 + (today.getMonth()+1) * 50 + today.getDate();
+  const idx = seed % EL.length;
+  const el = EL[idx];
+  const c = CATS[el.cat] || CATS.unknown;
+  document.getElementById('eotd-banner').innerHTML = `
+    <div id="eotd-card" onclick="navigateTo(${el.n})">
+      <div class="eotd-symbol" style="color:${c.text};background:${c.bg}">${el.sym}</div>
+      <div class="eotd-info">
+        <div class="eotd-eyebrow">Element of the Day</div>
+        <div class="eotd-name">${el.name}</div>
+        <div class="eotd-cta">No. ${el.n} · ${c.label} · click to explore →</div>
+      </div>
+    </div>`;
+}
+
+// Theme toggle ----------------------------------------
+function toggleTheme() {
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  document.getElementById('theme-btn').textContent = next === 'dark' ? '☾' : '☀';
+  document.querySelector('meta[name="theme-color"]').content = next === 'dark' ? '#0a0a0b' : '#faf8f3';
+  try { localStorage.setItem('elementum-theme', next); } catch(e){}
+}
+(function initTheme() {
+  let saved = 'dark';
+  try { saved = localStorage.getItem('elementum-theme') || 'dark'; } catch(e){}
+  document.documentElement.dataset.theme = saved;
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('theme-btn');
+    if (btn) btn.textContent = saved === 'dark' ? '☾' : '☀';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = saved === 'dark' ? '#0a0a0b' : '#faf8f3';
+  });
+})();
+
+// Keyboard navigation ---------------------------------
+document.addEventListener('keydown', e => {
+  // Don't capture if typing in an input or modal
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+  if (document.getElementById('quiz-modal').classList.contains('open')) {
+    if (e.key === 'Escape') closeQuiz();
+    return;
+  }
+  if (document.getElementById('compare-modal').classList.contains('open')) {
+    if (e.key === 'Escape') closeCompare();
+    return;
+  }
+  if (document.getElementById('timeline-modal').classList.contains('open')) {
+    if (e.key === 'Escape') closeTimeline();
+    return;
+  }
+
+  if (e.key === 'Escape') {
+    const dive = document.getElementById('deep-dive');
+    if (dive.classList.contains('open')) {
+      dive.classList.remove('open');
+      e.preventDefault();
+      return;
+    }
+    if (compareMode) { exitCompareMode(); return; }
+  }
+  if (!current) return;
+  let nextN = null;
+  const n = current.n;
+  if (e.key === 'ArrowRight') nextN = n + 1;
+  else if (e.key === 'ArrowLeft') nextN = n - 1;
+  else if (e.key === 'ArrowUp') {
+    // Find element directly above (same group, period - 1)
+    const candidate = EL.find(x => x.group === current.group && x.period === current.period - 1);
+    if (candidate) nextN = candidate.n;
+  } else if (e.key === 'ArrowDown') {
+    const candidate = EL.find(x => x.group === current.group && x.period === current.period + 1);
+    if (candidate) nextN = candidate.n;
+  } else if (e.key === 'Enter') {
+    startDive(); e.preventDefault(); return;
+  }
+  if (nextN != null) {
+    const el = elByN(nextN);
+    if (el) { pick(el); e.preventDefault(); }
+  }
+});
+
+// Hash-based routing ----------------------------------
+function handleHash() {
+  const h = location.hash.replace('#', '').toLowerCase();
+  if (!h) return;
+  // Try by name
+  let el = EL.find(x => x.name.toLowerCase().replace(/\s/g, '') === h);
+  // Try by symbol
+  if (!el) el = EL.find(x => x.sym.toLowerCase() === h);
+  // Try by number (?el=N or #N)
+  if (!el && /^\d+$/.test(h)) el = elByN(parseInt(h));
+  if (el) pick(el, null, true);
+}
+window.addEventListener('hashchange', handleHash);
+
+// Animated reveal -------------------------------------
+function animateReveal() {
+  const cells = [...document.querySelectorAll('.cell:not(.gap)')];
+  cells.sort((a, b) => parseInt(a.dataset.n) - parseInt(b.dataset.n));
+  cells.forEach((c, i) => {
+    c.style.animationDelay = (i * 6) + 'ms';
+    c.classList.add('reveal');
+  });
+  setTimeout(() => cells.forEach(c => c.classList.remove('reveal')), 1500);
+}
+
+// Service worker --------------------------------------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// Init ------------------------------------------------
+buildAxisLabels();
+buildGrid();
+buildLegend();
+buildEotd();
+animateReveal();
+// URL param ?el=
+const urlParam = new URLSearchParams(location.search).get('el');
+if (urlParam) {
+  const el = elByN(parseInt(urlParam));
+  if (el) setTimeout(() => pick(el), 100);
+} else {
+  handleHash();
+}
+</script>
+</body>
+</html>
